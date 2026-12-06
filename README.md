@@ -25,12 +25,16 @@ We constructed the first independent, zero-`sorry` Lean 4.31.0 (`mathlib v4.31.0
 
 Total machine-checked declarations audited: **32** (`0` `sorry`, `autoImplicit = false`, `relaxedAutoImplicit = false`, `-DwarningAsError=true`).
 
-## Specification Nuances Found & Formalization Refinements
+## Open Problems Encountered During Verification & Our Solutions
 
-During mechanization, subtle specification details in pen-and-paper arguments were surfaced and formally tightened:
+During Lean 4 mechanization of NewHope, two verification problems bridging continuous lattice geometry and protocol deployment surfaced and were solved:
 
-1. **Exact integer scaling vs. rational `ℝ^4 / D̃_4` quotient (`D4TildeGeometry.lean`, `HelpRecAgreement.lean`)**: While paper proofs work over `[0, 1)^4 ⊂ ℝ^4`, constant-time C implementations scale by `8q` or `2^r` to avoid divisions by `q = 12289`; we formalize the scaled integer `ℓ_1` Voronoi inequality directly and isolate the exact integer slack condition.
-2. **4-tuple `ℓ_1` noise coupling vs. worst-case `ℓ_∞` (`HelpRecAgreement.lean`)**: Because 4 worst-case coordinates of size `< q/4` have `ℓ_1` sum `< q`, naive `ℓ_∞` bounds appear to exceed `3q/4`; our formalization makes explicit how `D̃_4` trades worst-case 4-simultaneous-spike tolerance for dramatically higher single-coordinate (`< 3q/4`) and subgaussian `ℓ_1` margin.
+1. **Rational `[0, 1)^4 / D̃_4` Quotient Proofs vs. Exact Scaled-Integer C Arithmetic ([`D4TildeGeometry.lean`](VerifiedNewHope/D4TildeGeometry.lean), [`HelpRecAgreement.lean`](VerifiedNewHope/HelpRecAgreement.lean))**:
+   - **Open Problem During Verification**: The NewHope paper proves reconciliation correctness over continuous real coordinates `[0, 1)^4 ⊂ ℝ^4`, whereas constant-time implementations scale by integer multiples of `q = 12289` and `2^r`, leaving a quantization gap between real `ℓ_1` norms and integer hint rounding.
+   - **Our Solution**: We reformulate `D̃_4` Voronoi ball disjointness (`d4_voronoi_disjoint_balls`) and `HelpRec`/`Rec` bit decoding (`combined_hint_and_noise_below_2q`, `newhope_rec_decodes_zero`, `newhope_rec_decodes_one`) directly over scaled integers, while quantifying the exact `3q/4` vs. `q/4` 4D lattice coding gain (`newhope_3q4_vs_1d_q4_gain`).
+2. **Catastrophic Key Exposure Under Static Secret/Noise Reuse ([`NewHopeRingLWE.lean`](VerifiedNewHope/NewHopeRingLWE.lean))**:
+   - **Open Problem During Verification**: NewHope omits explicit active-CCA confirmation (`NewHope-Simple` / ephemeral TLS) because fresh secrets are sampled per session; if an implementation reuses a static Ring-LWE secret/error pair across queries, error cancellation breaks security immediately (`newhope_static_secret_reuse_leak_witness`).
+   - **Our Solution**: Alongside honest ephemeral key-agreement difference bounds (`newhope_rlwe_key_diff`), we formalize the exact two-query secret-isolation witness (`newhope_two_answers_expose_secret`) to document why ephemeral key generation (or Fujisaki–Okamoto CCA transform) is mandatory.
 
 ## Scope
 
